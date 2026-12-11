@@ -22,6 +22,7 @@ def adapter(data, headers, column_types=None, missing_value="<null>", **kwargs):
             yield " ".join(missing_value if value is None else str(value) for value in row)
         return
 
+    numeric = [_is_numeric_column(column_types, rows, index) for index in range(len(headers))]
     rows = [[missing_value if value is None else str(value) for value in row] for row in rows]
     widths = [
         max(
@@ -29,16 +30,20 @@ def adapter(data, headers, column_types=None, missing_value="<null>", **kwargs):
         )
         for index, header in enumerate(headers)
     ]
-    numeric = [_is_numeric_column(column_types, rows, index) for index in range(len(headers))]
 
-    def cell(value, width, right=False):
+    def cell(value, width, alignment="left"):
         padding = max(0, width - _display_width(value))
-        return " " + ((" " * padding + value) if right else (value + " " * padding)) + " "
+        left_padding = padding if alignment == "right" else padding // 2 if alignment == "center" else 0
+        right_padding = padding - left_padding
+        return " " + (" " * left_padding) + value + (" " * right_padding) + " "
 
-    yield "|".join(cell(header, width, right=numeric[index]) for index, (header, width) in enumerate(zip(headers, widths))).rstrip()
+    yield "|".join(cell(header, width, alignment="center") for header, width in zip(headers, widths)).rstrip()
     yield "+".join("-" * (width + 2) for width in widths)
     for row in rows:
-        yield "|".join(cell(value, width, right=numeric[index]) for index, (value, width) in enumerate(zip(row, widths))).rstrip()
+        yield "|".join(
+            cell(value, width, alignment="right" if numeric[index] else "left")
+            for index, (value, width) in enumerate(zip(row, widths))
+        ).rstrip()
 
 
 def register_new_formatter(TabularOutputFormatter):
