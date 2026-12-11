@@ -70,6 +70,7 @@ from .config import (
     get_config_filename,
 )
 from .key_bindings import pgcli_bindings
+from .packages.formatter.psqlnative import register_new_formatter as register_psql_native_formatter
 from .packages.formatter.sqlformatter import register_new_formatter
 from .packages.prompt_utils import confirm, confirm_destructive_query
 from .packages.parseutils import is_destructive
@@ -363,8 +364,9 @@ class PGCli:
         self.log_file = log_file
 
         # formatter setup
+        register_new_formatter(TabularOutputFormatter)
+        register_psql_native_formatter(TabularOutputFormatter)
         self.formatter = TabularOutputFormatter(format_name=c["main"]["table_format"])
-        register_new_formatter(self.formatter)
 
     def quit(self):
         raise PgCliQuitError
